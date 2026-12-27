@@ -1,5 +1,6 @@
 import os
 import sys
+import tempfile
 
 import pytest
 
@@ -74,6 +75,17 @@ def test_password_gate_requires_login(client, monkeypatch):
     accepted = client.post("/login", data={"password": "test-password"})
     assert accepted.status_code == 302
     assert client.get("/").status_code == 200
+
+
+def test_vercel_uses_writable_temporary_database(monkeypatch, tmp_path):
+    monkeypatch.delenv("ROSTER_DB", raising=False)
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setattr(db.tempfile, "gettempdir", lambda: str(tmp_path))
+    monkeypatch.setattr(db, "DB_PATH", db._default_db_path())
+
+    assert db.DB_PATH == os.path.join(str(tmp_path), "smart-roster.db")
+    db.init()
+    assert db.load()["employees"]
 
 
 def test_setup_form_persists_table_edits(client):

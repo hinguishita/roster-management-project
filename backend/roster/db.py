@@ -5,11 +5,22 @@ import datetime as dt
 import json
 import os
 import sqlite3
+import tempfile
 from contextlib import closing
 
 from . import rules, seed
 
-DB_PATH = os.environ.get("ROSTER_DB", "roster.db")
+
+def _default_db_path():
+    configured = os.environ.get("ROSTER_DB")
+    if configured:
+        return configured
+    if os.environ.get("VERCEL"):
+        return os.path.join(tempfile.gettempdir(), "smart-roster.db")
+    return "roster.db"
+
+
+DB_PATH = _default_db_path()
 
 # table: (columns, extra SQL). Order matters: parents before children.
 TABLES = {

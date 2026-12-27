@@ -17,11 +17,15 @@ Tests: `pip install pytest && python -m pytest`
 
 Environment variables (optional; set them in your shell or host, the app does not read `.env` itself):
 `APP_PASSWORD` protects the app, `FLASK_SECRET_KEY` signs browser sessions, `ROSTER_DB` sets the database path, and `PORT` sets the local server port.
+On Vercel, the default SQLite file is placed in `/tmp` because the deployed project directory is read-only. Vercel's temporary filesystem is not durable, so use an external database for data that must survive instance restarts.
 
 ## Deploy
 Run the Flask app behind a production WSGI server on your hosting platform. Set a persistent `FLASK_SECRET_KEY`, configure `APP_PASSWORD` if needed, and use persistent storage for `ROSTER_DB`.
 
 The development server started by `python app.py` is for local use, not production.
+
+### Vercel
+Import this repository with its root directory set to the repository root. Vercel detects the Flask application from `requirements.txt` and the root `app.py`. Configure `FLASK_SECRET_KEY` in the Vercel project settings; set `APP_PASSWORD` if the site should require a password. Redeploy after changing environment variables.
 
 ## Try it (January 2027)
 1. **Overview** > Generate roster. All required slots are covered.
