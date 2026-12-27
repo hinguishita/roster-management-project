@@ -1,0 +1,9 @@
+<div class="table-wrap"><table><thead><tr>{% for header in headers %}<th>{{ header|replace("_", " ")|title }}</th>{% endfor %}</tr></thead>
+<tbody>{% for row in table_rows|default(coverage_rows) %}<tr>
+  {% for header in headers %}
+    {% set value = row[header] %}
+    {% if header in status_labels %}<td><span class="status-cell" style="background: {{ status_colors[header] }}">{{ value }}</span></td>
+    {% elif value in status_labels %}<td><span class="status-cell" style="background: {{ status_colors[value] }}">{{ value }}</span></td>
+    {% else %}<td>{{ value }}</td>{% endif %}
+  {% endfor %}
+</tr>{% endfor %}</tbody></table></div>

@@ -1,0 +1,53 @@
+<div class="page-heading"><span class="eyebrow">CONFIGURATION</span><h1>Setup data</h1>
+  <p>Edit employees, brands, processes, rules, assignments, and leave.</p></div>
+<section class="panel">
+  <div class="section-heading"><div><span class="eyebrow">MASTER DATA</span><h2>{{ selected_table|title }}</h2>
+    <p class="muted">Edit values in the table, mark rows to remove, and save changes.</p></div></div>
+  <nav class="table-nav" aria-label="Setup tables">
+    {% for name in table_names %}
+      <a class="{% if selected_table == name %}selected{% endif %}" href="{{ url_for('home', month=month, page=page, table=name) }}">{{ name|title }}</a>
+    {% endfor %}
+  </nav>
+  <form method="post" action="{{ url_for('home', month=month, page=page) }}">
+    <input type="hidden" name="action" value="save-table"><input type="hidden" name="table" value="{{ selected_table }}">
+    <div class="table-wrap editable-table"><table><thead><tr>{% for column in table_columns %}<th>{{ column|replace("_", " ")|title }}</th>{% endfor %}<th>Remove</th></tr></thead>
+    <tbody>
+      {% for row in table_rows %}
+        {% set row_index = loop.index0 %}
+        <tr>{% for column in table_columns %}<td>
+          {% set choices = table_choices.get(column) %}
+          {% if choices %}
+            <select name="row_{{ row_index }}_{{ column }}">
+              <option value="">—</option>
+              {% for choice in choices %}
+                {% if choice is string %}<option value="{{ choice }}" {% if row[column] == choice %}selected{% endif %}>{{ choice }}</option>
+                {% else %}<option value="{{ choice[0] }}" {% if row[column]|string == choice[0]|string %}selected{% endif %}>{{ choice[1] }}</option>{% endif %}
+              {% endfor %}
+            </select>
+          {% else %}
+            <input name="row_{{ row_index }}_{{ column }}" value="{{ row[column] if row[column] is not none else '' }}"
+              {% if column in db_int_cols %}type="number"{% elif column in ("date", "start", "end") %}type="date"{% else %}type="text"{% endif %}>
+          {% endif %}
+        </td>{% endfor %}<td><label class="check-line remove-check"><input type="checkbox" name="delete" value="{{ row_index }}">Remove</label></td></tr>
+      {% endfor %}
+      <tr class="new-row">{% for column in table_columns %}<td>
+        {% set choices = table_choices.get(column) %}
+        {% set row_index = table_rows|length %}
+        {% if choices %}
+          <select name="row_{{ row_index }}_{{ column }}"><option value="">—</option>
+            {% for choice in choices %}{% if choice is string %}<option value="{{ choice }}">{{ choice }}</option>{% else %}<option value="{{ choice[0] }}">{{ choice[1] }}</option>{% endif %}{% endfor %}
+          </select>
+        {% else %}<input name="row_{{ row_index }}_{{ column }}" type="{% if column in db_int_cols %}number{% elif column in ('date', 'start', 'end') %}date{% else %}text{% endif %}">{% endif %}
+      </td>{% endfor %}<td><span class="muted">New row</span></td></tr>
+    </tbody></table></div>
+    <div class="form-spaced"><button class="button button-primary" type="submit">Save {{ selected_table|title }}</button></div>
+  </form>
+</section>
+<section class="panel reset-panel">
+  <div><span class="eyebrow">DANGER ZONE</span><h2>Restore sample data</h2><p class="muted">This erases current setup edits and saved rosters.</p></div>
+  <form method="post" action="{{ url_for('home', month=month, page=page) }}" class="inline-form">
+    <input type="hidden" name="action" value="reset">
+    <label class="check-line"><input type="checkbox" name="confirm" value="yes" required>I want to erase all edits and rosters</label>
+    <button class="button button-danger" type="submit">Reset to sample data</button>
+  </form>
+</section>

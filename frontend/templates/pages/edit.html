@@ -1,0 +1,41 @@
+<div class="page-heading"><span class="eyebrow">MANUAL ADJUSTMENTS</span><h1>Edit a day</h1>
+  <p>Change one person's assignments and review the impact before saving.</p></div>
+{% if not roster %}
+  <div class="empty-state"><h2>Generate a roster first</h2><p>Manual edits can be reviewed after there is a plan.</p></div>
+{% else %}
+  <form class="filter-form panel" method="get" action="{{ url_for('home') }}">
+    <input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="page" value="{{ page }}">
+    <label>Employee<select name="employee_id">{% for key, employee in employees.items() %}<option value="{{ key }}" {% if key == selected_employee %}selected{% endif %}>{{ employee.name }}</option>{% endfor %}</select></label>
+    <label>Day<select name="date">{% for day in dates %}<option value="{{ day.isoformat() }}" {% if day.isoformat() == selected_date %}selected{% endif %}>{{ day.strftime("%a %d %b") }}</option>{% endfor %}</select></label>
+    <button class="button button-secondary" type="submit">Load day</button>
+  </form>
+  <section class="panel">
+    <div class="section-heading"><div><span class="eyebrow">ASSIGNMENTS</span><h2>{{ employees[selected_employee].name }} · {{ day_label(selected_date) }}</h2></div></div>
+    <p class="muted">Select every requirement this employee works on. Leave all unchecked for a day off.</p>
+    <form method="get" action="{{ url_for('home') }}" class="stack-form">
+      <input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="page" value="{{ page }}">
+      <input type="hidden" name="employee_id" value="{{ selected_employee }}"><input type="hidden" name="date" value="{{ selected_date }}">
+      <div class="choice-grid">{% for rid in edit_options %}<label class="check-line"><input type="checkbox" name="requirements" value="{{ rid }}" {% if rid in selected_requirements %}checked{% endif %}>{{ data|requirement_name(rid) }}</label>{% endfor %}</div>
+      <button class="button button-secondary" type="submit">Preview impact</button>
+    </form>
+    <div class="impact-list">
+      {% if not new_issues and not fixed_issues %}<p class="muted">No change to conflicts.</p>{% endif %}
+      {% for issue in new_issues %}<div class="alert {% if issue.severity in ("CRITICAL", "ERROR") %}alert-error{% else %}alert-warning{% endif %}">New: {{ issue.message }}</div>{% endfor %}
+      {% for issue in fixed_issues %}<div class="alert alert-success">Resolved: {{ issue.message }}</div>{% endfor %}
+    </div>
+    <div class="button-row">
+      <form method="post" action="{{ url_for('home', month=month, page=page) }}">
+        <input type="hidden" name="action" value="save-edit"><input type="hidden" name="employee_id" value="{{ selected_employee }}"><input type="hidden" name="date" value="{{ selected_date }}">
+        {% for rid in selected_requirements %}<input type="hidden" name="requirements" value="{{ rid }}">{% endfor %}
+        <button class="button button-primary" type="submit">Save change</button>
+      </form>
+      {% if is_locked %}
+        <form method="post" action="{{ url_for('home', month=month, page=page) }}">
+          <input type="hidden" name="action" value="unlock"><input type="hidden" name="employee_id" value="{{ selected_employee }}"><input type="hidden" name="date" value="{{ selected_date }}">
+          <button class="button button-secondary" type="submit">Unlock this day</button>
+        </form>
+        <span class="badge badge-neutral">Locked</span>
+      {% endif %}
+    </div>
+  </section>
+{% endif %}

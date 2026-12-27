@@ -1,0 +1,67 @@
+<div class="page-heading"><span class="eyebrow">SCHEDULE EXPLORER</span><h1>Roster views</h1>
+  <p>Company, pod, brand, process, employee, and day schedules.</p></div>
+{% if not roster %}
+  <div class="empty-state"><h2>Generate a roster first</h2><p>Then browse staffing and daily coverage here.</p>
+    <a class="button button-primary" href="{{ url_for('home', month=month, page='Overview') }}">Go to overview</a></div>
+{% else %}
+  <form class="filter-form panel" method="get" action="{{ url_for('home') }}">
+    <input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="page" value="{{ page }}">
+    <label>View<select name="view">
+      {% for option in view_options %}<option {% if option == view %}selected{% endif %}>{{ option }}</option>{% endfor %}
+    </select></label>
+    {% if view == "Pod" %}
+      <label>Pod<select name="selected">{% for key, item in pods.items() %}<option value="{{ key }}" {% if selected == key %}selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></label>
+    {% elif view == "Brand" %}
+      <label>Brand<select name="selected">{% for key, item in brands.items() %}<option value="{{ key }}" {% if selected == key %}selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></label>
+    {% elif view == "Process" %}
+      <label>Process<select name="selected">{% for key, item in processes.items() %}<option value="{{ key }}" {% if selected == key %}selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></label>
+    {% elif view == "Employee" %}
+      <label>Employee<select name="selected">{% for key, item in employees.items() %}<option value="{{ key }}" {% if selected == key %}selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></label>
+    {% elif view == "Day" %}
+      <label>Day<select name="date">{% for day in dates %}<option value="{{ day.isoformat() }}" {% if selected_date == day.isoformat() %}selected{% endif %}>{{ day.strftime("%a %d %b") }}</option>{% endfor %}</select></label>
+    {% endif %}
+    <button class="button button-secondary" type="submit">Show view</button>
+  </form>
+  {% if view == "Pod" and selected in pods %}<p class="muted">Pod lead: <strong>{{ pod_lead }}</strong></p>{% endif %}
+  {% if view in ("Brand", "Process") and selected %}
+    {% if not coverage_rows %}<div class="empty-state compact"><p>Nothing is configured for this yet.</p></div>
+    {% else %}
+      <section class="panel"><div class="section-heading"><div><span class="eyebrow">DAILY COVERAGE</span><h2>Working / required</h2></div></div>
+        {% set headers = coverage_rows[0].keys()|list %}{% include "partials/table.html" with context %}
+      </section>
+      <section class="panel"><div class="section-heading"><div><span class="eyebrow">ASSIGNMENTS</span><h2>Assigned people</h2></div></div>
+        {% if assignments %}{% set headers = ["requirement", "employee", "role"] %}{% set table_rows = assignments %}{% include "partials/table.html" with context %}
+        {% else %}<p class="muted">No people assigned.</p>{% endif %}
+      </section>
+    {% endif %}
+  {% elif view == "Employee" and selected %}
+    <section class="metric-grid metric-grid-five">
+      {% set codes = namespace(work=0, off=0, leave=0, holiday=0) %}
+      {% for row in employee_status_rows %}
+        {% if row.status in ("W", "C") %}{% set codes.work = codes.work + 1 %}{% endif %}
+        {% if row.status == "WO" %}{% set codes.off = codes.off + 1 %}{% endif %}
+        {% if row.status in ("LV", "CO", "NA") %}{% set codes.leave = codes.leave + 1 %}{% endif %}
+        {% if row.status == "PH" %}{% set codes.holiday = codes.holiday + 1 %}{% endif %}
+      {% endfor %}
+      <article class="metric-card"><span class="metric-label">Working days</span><strong>{{ codes.work }}</strong></article>
+      <article class="metric-card"><span class="metric-label">Weekly offs</span><strong>{{ codes.off }}</strong></article>
+      <article class="metric-card"><span class="metric-label">Leave / comp-off</span><strong>{{ codes.leave }}</strong></article>
+      <article class="metric-card"><span class="metric-label">Holidays off</span><strong>{{ codes.holiday }}</strong></article>
+      <article class="metric-card"><span class="metric-label">Comp-offs earned</span><strong>{{ employee_comp_earned }}</strong><small>Public holidays worked</small></article>
+    </section>
+    {% set table_rows = employee_status_rows %}{% set headers = ["date", "status", "work"] %}
+    <section class="panel"><div class="section-heading"><div><span class="eyebrow">PERSONAL SCHEDULE</span><h2>{{ employees[selected].name }}</h2></div></div>{% include "partials/table.html" with context %}</section>
+  {% elif view == "Day" %}
+    {% if day_gaps %}{% for issue in day_gaps %}<div class="alert alert-error">{{ issue.message }}</div>{% endfor %}
+    {% else %}<div class="alert alert-success">Every brand and process operating this day is covered.</div>{% endif %}
+    {% set table_rows = day_rows %}{% set headers = ["employee", "pod", "status", "work"] %}
+    <section class="panel"><div class="section-heading"><div><span class="eyebrow">DAILY ROSTER</span><h2>{{ day_label(selected_date) }}</h2></div></div>{% include "partials/table.html" with context %}</section>
+  {% else %}
+    <section class="panel">
+      <div class="section-heading"><div><span class="eyebrow">ROSTER GRID</span><h2>{{ view }}</h2></div>
+        <div class="legend">{% for code, label in status_labels.items() %}<span><i style="background: {{ status_colors[code] }}"></i>{{ code }} · {{ label }}</span>{% endfor %}</div>
+      </div>
+      {% set table_rows = grid_rows %}{% set headers = table_headers %}{% include "partials/table.html" with context %}
+    </section>
+  {% endif %}
+{% endif %}

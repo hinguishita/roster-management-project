@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · Smart Roster</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body class="login-page">
+  <main class="login-card">
+    <span class="brand-icon">SR</span>
+    <span class="eyebrow">ROSTER MANAGEMENT</span>
+    <h1>Welcome back</h1>
+    <p>Enter your workspace password to continue.</p>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+    <form method="post">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" required autofocus>
+      <button class="button button-primary button-full" type="submit">Sign in</button>
+    </form>
+  </main>
+</body>
+</html>

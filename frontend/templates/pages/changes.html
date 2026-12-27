@@ -1,0 +1,55 @@
+<div class="page-heading"><span class="eyebrow">CHANGE MANAGEMENT</span><h1>Handle a change</h1>
+  <p>Record an update, review the impact, and preview a repair.</p></div>
+<div class="step-strip"><span>1 <b>Record what changed</b></span><i>→</i><span>2 <b>Review impact</b></span><i>→</i><span>3 <b>Preview repair</b></span></div>
+<div class="action-grid">
+  <section class="panel">
+    <div class="section-heading"><div><span class="eyebrow">PEOPLE</span><h2>Leave or unavailability</h2></div></div>
+    <form method="post" action="{{ url_for('home', month=month, page=page) }}" class="stack-form">
+      <input type="hidden" name="action" value="record-leave">
+      <label>Employee<select name="employee_id" required>{% for key, employee in employees.items() %}<option value="{{ key }}">{{ employee.name }}</option>{% endfor %}</select></label>
+      <div class="field-pair"><label>From<input type="date" name="start" value="{{ dates[0].isoformat() }}" required></label>
+        <label>To<input type="date" name="end" value="{{ dates[0].isoformat() }}" required></label></div>
+      <label>Type<select name="type"><option value="unavailable">Unavailable</option><option value="leave">Leave</option><option value="comp-off">Comp-off</option></select></label>
+      <label>Note<input name="note"></label>
+      <button class="button button-primary" type="submit">Record as approved</button>
+    </form>
+  </section>
+  <section class="panel">
+    <div class="section-heading"><div><span class="eyebrow">OPERATIONS</span><h2>New brand requirement</h2></div></div>
+    <form method="post" action="{{ url_for('home', month=month, page=page) }}" class="stack-form">
+      <input type="hidden" name="action" value="save-requirement">
+      <label>Brand / process<select name="requirement_id">{% for rid in requirements %}<option value="{{ rid }}">{{ data|requirement_name(rid) }}</option>{% endfor %}</select></label>
+      <label>Operating calendar<select name="calendar"><option value="">Keep current</option>{% for key, value in rules_calendars.items() %}<option value="{{ key }}">{{ value }}</option>{% endfor %}</select></label>
+      <div class="field-pair"><label>Minimum staff (0 keeps current)<input type="number" min="0" max="20" name="min_staff" value="0"></label>
+        <label>Day-specific minimum<input name="special_min" placeholder="e.g. Sat=2"></label></div>
+      <button class="button button-primary" type="submit">Save requirement</button>
+    </form>
+  </section>
+</div>
+{% if not roster %}
+  <div class="empty-state compact"><p>Generate a roster first to see the impact of recorded changes.</p></div>
+{% else %}
+  <section class="panel">
+    <div class="section-heading"><div><span class="eyebrow">CURRENT IMPACT</span><h2>Blocking issues</h2></div></div>
+    {% if blocking %}{% for issue in blocking[:15] %}<div class="alert alert-error">{{ issue.date }} · {{ issue.message }}</div>{% endfor %}
+    {% else %}<p class="inline-success">✓ No blocking issues.</p>{% endif %}
+  </section>
+  <section class="panel">
+    <div class="section-heading"><div><span class="eyebrow">REPAIR</span><h2>Preview a repair</h2></div></div>
+    <form method="post" action="{{ url_for('home', month=month, page=page) }}" class="inline-form">
+      <input type="hidden" name="action" value="preview-repair">
+      <label>Keep everything before this date unchanged<select name="from_date">{% for day in dates %}<option value="{{ day.isoformat() }}">{{ day.strftime("%a %d %b") }}</option>{% endfor %}</select></label>
+      <button class="button button-secondary" type="submit">Preview repair</button>
+    </form>
+    {% if has_preview %}
+      <p class="preview-summary"><strong>{{ preview_changes|length }}</strong> duty changes · <strong>{{ preview_remaining|length }}</strong> blocking issues left</p>
+      {% if preview_changes %}{% set table_rows = preview_changes %}{% set headers = ["change", "date", "requirement", "employee"] %}{% include "partials/table.html" with context %}
+      {% else %}<p class="muted">No duty changes are needed.</p>{% endif %}
+      {% for issue in preview_remaining %}<div class="alert alert-warning">{{ issue.date }} · {{ issue.message }}</div>{% endfor %}
+      <form method="post" action="{{ url_for('home', month=month, page=page) }}" class="form-spaced">
+        <input type="hidden" name="action" value="apply-repair">
+        <button class="button button-primary" type="submit">Apply repair</button>
+      </form>
+    {% endif %}
+  </section>
+{% endif %}

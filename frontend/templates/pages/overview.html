@@ -1,0 +1,93 @@
+<div class="hero">
+  <div><span class="eyebrow">MONTHLY PLAN</span><h1>Roster for {{ month_name }}</h1>
+    <p>Plan, validate, and publish across every brand, process, and pod.</p></div>
+  <span class="hero-symbol">▦</span>
+</div>
+{% if roster %}
+  <div class="metric-grid">
+    <article class="metric-card"><span class="metric-label">Coverage</span><strong>{{ "%.1f"|format(coverage_percent) }}%</strong><small>of required slots</small></article>
+    <article class="metric-card"><span class="metric-label">Coverage gaps</span><strong class="{% if gaps %}text-danger{% else %}text-success{% endif %}">{{ gaps|length }}</strong><small>{% if gaps %}need attention{% else %}all processes staffed{% endif %}</small></article>
+    <article class="metric-card"><span class="metric-label">Rule errors</span><strong>{{ severity_counts["ERROR"] }}</strong><small>mandatory rules</small></article>
+    <article class="metric-card"><span class="metric-label">Warnings</span><strong>{{ severity_counts["WARNING"] }}</strong><small>preferences and pending leave</small></article>
+    <article class="metric-card"><span class="metric-label">Status</span><strong class="status-text">{{ roster.status|title }}</strong><small>{{ data.employees|length }} people rostered</small></article>
+  </div>
+  {% if gaps %}
+    <div class="panel gap-panel">
+      <div class="section-heading"><div><span class="eyebrow">NEEDS ATTENTION</span><h2>Open coverage gaps</h2></div>
+        <a class="text-link" href="{{ url_for('home', month=month, page='Conflicts and fixes') }}">Review all →</a></div>
+      {% for issue in gaps[:3] %}
+        <div class="issue-row"><span class="severity-icon">!</span><div><strong>{{ day_label(issue.date) }} · {{ data|requirement_name(issue.requirement_id) }}</strong><p>{{ issue.message }}</p></div></div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% else %}
+  <div class="empty-state"><span class="empty-icon">▦</span><h2>No roster for {{ month_name }} yet</h2>
+    <p>Generate a monthly plan to see coverage, conflicts, and publishing options.</p></div>
+{% endif %}
+<div class="action-grid">
+  <section class="panel">
+    <div class="section-heading"><div><span class="eyebrow">PLANNING</span><h2>Roster actions</h2></div></div>
+    <div class="button-row">
+      <form method="post" action="{{ url_for('home', month=month, page=page) }}">
+        <input type="hidden" name="action" value="generate">
+        <button class="button button-primary" type="submit">{{ "Regenerate from scratch" if roster else "Generate roster" }}</button>
+      </form>
+      {% if roster %}
+        <form method="post" action="{{ url_for('home', month=month, page=page) }}">
+          <input type="hidden" name="action" value="repair">
+          <button class="button button-secondary" type="submit">Repair with minimal changes</button>
+        </form>
+      {% endif %}
+    </div>
+    <p class="muted small">Generating again replaces manual changes. Repair keeps locked edits where possible.</p>
+  </section>
+  {% if roster %}
+    <section class="panel">
+      <div class="section-heading"><div><span class="eyebrow">APPROVAL</span><h2>Publish roster</h2></div>
+        <span class="badge {% if roster.status == 'published' %}badge-success{% else %}badge-neutral{% endif %}">{{ roster.status|title }}</span></div>
+      {% if roster.status == "published" %}
+        {% if blocking %}<div class="alert alert-error">Data changed since publishing and this roster now has blocking issues.</div>
+        {% else %}<p class="inline-success">✓ This roster is published.</p>{% endif %}
+      {% else %}
+        {% if blocking %}<div class="alert alert-warning">{{ blocking|length }} blocking issue(s). Review conflicts before publishing.</div>{% endif %}
+        <form method="post" action="{{ url_for('home', month=month, page=page) }}" class="stack-form">
+          <input type="hidden" name="action" value="publish">
+          <label>Approved by<input name="approver" required></label>
+          {% if blocking %}<label>Manager override reason<textarea name="reason" required rows="2"></textarea></label>{% endif %}
+          <button class="button button-primary" type="submit">Publish</button>
+        </form>
+      {% endif %}
+      <div class="button-row export-row">
+        <a class="button button-secondary" href="{{ url_for('export', kind='xlsx', month=month) }}">Download Excel</a>
+        <a class="button button-secondary" href="{{ url_for('export', kind='csv', month=month) }}">Download CSV</a>
+      </div>
+    </section>
+  {% endif %}
+</div>
+{% if roster %}
+  <section class="panel">
+    <div class="section-heading"><div><span class="eyebrow">DAILY STAFFING</span><h2>People working each day</h2></div></div>
+    <div class="daily-bars">
+      {% for day in dates %}
+        {% set count = working_counts[day.isoformat()] %}
+        <div class="bar-item" title="{{ day.isoformat() }}: {{ count }} people">
+          <span class="bar" style="height: {{ [count * 4, 8]|max }}px"></span><small>{{ day.day }}</small>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="panel">
+    <div class="section-heading"><div><span class="eyebrow">AUDIT TRAIL</span><h2>Change log</h2></div></div>
+    {% if audit %}
+      <div class="table-wrap"><table><thead><tr><th>Time</th><th>Change</th></tr></thead><tbody>
+      {% for row in audit %}<tr><td>{{ row.ts }}</td><td>{{ row.message }}</td></tr>{% endfor %}
+      </tbody></table></div>
+    {% else %}<p class="muted">No changes recorded for this month.</p>{% endif %}
+  </section>
+{% endif %}
+{% if risks %}
+  <section class="panel">
+    <div class="section-heading"><div><span class="eyebrow">SETUP CHECK</span><h2>Set-up risks</h2></div></div>
+    {% for risk in risks %}<div class="alert alert-warning">{{ risk }}</div>{% endfor %}
+  </section>
+{% endif %}

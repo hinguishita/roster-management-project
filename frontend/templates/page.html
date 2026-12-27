@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ page }} · Smart Roster{% endblock %}
+{% block content %}
+  {% if page == "Overview" %}
+    {% include "pages/overview.html" %}
+  {% elif page == "Roster views" %}
+    {% include "pages/views.html" %}
+  {% elif page == "Conflicts and fixes" %}
+    {% include "pages/conflicts.html" %}
+  {% elif page == "Edit a day" %}
+    {% include "pages/edit.html" %}
+  {% elif page == "Handle a change" %}
+    {% include "pages/changes.html" %}
+  {% else %}
+    {% include "pages/setup.html" %}
+  {% endif %}
+{% endblock %}

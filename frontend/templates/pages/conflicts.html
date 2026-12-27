@@ -1,0 +1,45 @@
+<div class="page-heading"><span class="eyebrow">QUALITY CHECKS</span><h1>Conflicts and fixes</h1>
+  <p>Review uncovered work, suggested cover, and rule findings.</p></div>
+{% if not roster %}
+  <div class="empty-state"><h2>Generate a roster first</h2><p>Issues and cover suggestions appear after a roster is generated.</p></div>
+{% else %}
+  {% if gaps %}
+    <section class="panel">
+      <div class="section-heading"><div><span class="eyebrow">COVERAGE REPAIR</span><h2>Resolve a coverage gap</h2></div></div>
+      <form class="filter-form" method="get" action="{{ url_for('home') }}">
+        <input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="page" value="{{ page }}">
+        {% for severity in request.args.getlist("severity") %}<input type="hidden" name="severity" value="{{ severity }}">{% endfor %}
+        <label>Gap<select name="gap">{% for issue in gaps %}<option value="{{ loop.index0 }}" {% if loop.index0 == selected_gap_index %}selected{% endif %}>{{ day_label(issue.date) }} · {{ data|requirement_name(issue.requirement_id) }}</option>{% endfor %}</select></label>
+        <button class="button button-secondary" type="submit">Show gap</button>
+      </form>
+      {% if selected_gap %}
+        <div class="alert alert-error"><strong>{{ day_label(selected_gap.date) }} · {{ data|requirement_name(selected_gap.requirement_id) }}</strong><p>{{ selected_gap.message }}</p></div>
+        {% if cover_options %}
+          <div class="table-wrap"><table><thead><tr><th>Suggested person</th><th>Why them</th><th>Day load after</th><th>Rule check</th></tr></thead>
+          <tbody>{% for option in cover_options %}<tr><td>{{ option.name }}</td><td>{{ option.fit }}</td><td>{{ option.load_after }}%</td><td>{{ option.note }}</td></tr>{% endfor %}</tbody></table></div>
+          <form method="post" action="{{ url_for('home', month=month, page=page) }}" class="inline-form">
+            <input type="hidden" name="action" value="apply-cover"><input type="hidden" name="gap" value="{{ selected_gap_index }}">
+            <label>Assign cover<select name="option">{% for option in cover_options %}<option value="{{ loop.index0 }}">{{ option.name }} — {{ option.note }}</option>{% endfor %}</select></label>
+            <label class="check-line"><input type="checkbox" name="accept_exception" value="yes"> I accept the rule exception if the selected option needs one</label>
+            <button class="button button-primary" type="submit">Apply cover</button>
+          </form>
+        {% else %}<p class="muted">No candidate found. Add a backup assignment or revisit the leave.</p>{% endif %}
+      {% endif %}
+    </section>
+  {% else %}<div class="alert alert-success">No coverage gaps.</div>{% endif %}
+  <section class="panel">
+    <div class="section-heading"><div><span class="eyebrow">VALIDATION</span><h2>All findings</h2><p class="muted">Critical and error are mandatory rules. Warning is a preference. Info is awareness.</p></div></div>
+    <form method="get" action="{{ url_for('home') }}" class="severity-filter">
+      <input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="page" value="{{ page }}">
+      {% for severity in ["CRITICAL", "ERROR", "WARNING", "INFO"] %}
+        <label class="check-line"><input type="checkbox" name="severity" value="{{ severity }}" {% if severity in request.args.getlist("severity") or (not request.args.getlist("severity") and severity in ["CRITICAL", "ERROR", "WARNING"]) %}checked{% endif %}>{{ severity|title }}</label>
+      {% endfor %}
+      {% if selected_gap_index is defined %}<input type="hidden" name="gap" value="{{ selected_gap_index }}">{% endif %}
+      <button class="button button-small" type="submit">Filter</button>
+    </form>
+    {% if shown_issues %}
+      <div class="table-wrap"><table><thead><tr><th>Severity</th><th>Type</th><th>Date</th><th>Details</th></tr></thead>
+      <tbody>{% for issue in shown_issues %}<tr><td><span class="badge badge-{{ issue.severity|lower }}">{{ issue.severity }}</span></td><td>{{ issue.type }}</td><td>{{ issue.date }}</td><td>{{ issue.message }}</td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<p class="muted">No findings match these severity filters.</p>{% endif %}
+  </section>
+{% endif %}
